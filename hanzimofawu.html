@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>趣味汉字魔法屋 ✨</title>
+    <style>
+        :root {
+            --bg-color: #FFF9C4; /* 柔和黄背景 */
+            --card-bg: #ffffff;
+            --primary: #FF8A80; /* 柔和红 */
+            --secondary: #82B1FF; /* 柔和蓝 */
+            --accent: #B9F6CA; /* 柔和绿 */
+            --text-color: #5D4037;
+            --shadow: 0 8px 0 rgba(0,0,0,0.1);
+            --radius: 25px;
+        }
+
+        body {
+            /* 优先使用楷体，如果没有则回退到衬线体 */
+            font-family: "KaiTi", "STKaiti", "BiauKai", "DFKai-SB", serif;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(#FFD180 2px, transparent 2px);
+            background-size: 30px 30px; /* 波点背景 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            color: var(--text-color);
+            overflow-x: hidden;
+        }
+
+        .game-card {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: var(--radius);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            border: 5px solid #fff;
+            position: relative;
+            overflow: hidden;
+        }
+
+        h1 {
+            color: var(--primary);
+            font-size: 2.2rem;
+            margin: 0 0 10px 0;
+            text-shadow: 2px 2px 0px #FFCCBC;
+            letter-spacing: 2px;
+        }
+
+        .mascot {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            display: block;
+            animation: bounce 2s infinite;
+        }
+
+        /* 拼字区域 */
+        .puzzle-box {
+            background: #F3E5F5;
+            border-radius: 20px;
+            padding: 20px;
+            margin: 20px 0;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            border: 3px dashed var(--secondary);
+        }
+
+        .char-slot {
+            width: 80px;
+            height: 80px;
+            background: white;
+            border-radius: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3rem;
+            color: var(--text-color);
+            box-shadow: 0 5px 0 #E0E0E0;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+
+        .char-slot.empty::after {
+            content: '?';
+            color: #E0E0E0;
+            font-size: 2rem;
+        }
+
+        .char-slot.active {
+            transform: scale(1.1);
+            border: 3px solid var(--secondary);
+            background: #E3F2FD;
+            box-shadow: 0 5px 0 #90CAF9;
+        }
+
+        .char-slot.filled {
+            border: 3px solid var(--accent);
+            background: #E8F5E9;
+            box-shadow: 0 5px 0 #A5D6A7;
+            color: var(--text-color);
+        }
+
+        .char-slot.wrong {
+            animation: shake 0.4s;
+            background: #FFEBEE;
+            border-color: #EF9A9A;
+            color: #E53935;
+        }
+
+        /* 选项区域 */
+        .options-grid {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .option-btn {
+            background: white;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            font-family: "KaiTi", "STKaiti", serif; /* 按钮也强制楷体 */
+            font-size: 2rem;
+            width: 70px;
+            height: 70px;
+            border-radius: 50%; /* 圆形按钮 */
+            cursor: pointer;
+            box-shadow: 0 4px 0 #FFCDD2;
+            transition: all 0.1s;
+        }
+
+        .option-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #FFCDD2;
+        }
+
+        /* 结果弹窗 */
+        .result-modal {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.95);
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            animation: fadeIn 0.5s;
+        }
+
+        .big-emoji { font-size: 5rem; margin: 10px 0; }
+        .big-hanzi { font-size: 4rem; color: var(--secondary); margin: 0; }
+        .pinyin { font-size: 1.5rem; color: var(--primary); margin: 5px 0; }
+        .meaning { font-size: 1.2rem; color: #888; margin-bottom: 20px; }
+
+        .next-btn {
+            background: var(--accent);
+            color: #2E7D32;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            border-radius: 50px;
+            font-family: "KaiTi", "STKaiti", serif;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #81C784;
+            transition: transform 0.1s;
+        }
+        .next-btn:active { transform: translateY(5px); box-shadow: none; }
+
+        /* 动画 */
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        /* 烟花特效 Canvas */
+        #confetti { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
+
+    </style>
+</head>
+<body>
+
+<div class="game-card">
+    <span class="mascot">🦉</span>
+    <h1>汉字魔法屋</h1>
+    <p style="color: #888; font-size: 1.1rem;">请把汉字宝宝拼完整！</p>
+
+    <div class="puzzle-box">
+        <div class="char-slot empty" id="slot1"></div>
+        <div class="char-slot empty" id="slot2"></div>
+    </div>
+
+    <div class="options-grid" id="optionsArea">
+        <!-- 按钮生成在这里 -->
+    </div>
+
+    <!-- 结果展示层 -->
+    <div class="result-modal" id="resultModal">
+        <canvas id="confetti"></canvas>
+        <div class="big-emoji" id="resEmoji">🎉</div>
+        <h2 class="big-hanzi" id="resHanzi"></h2>
+        <p class="pinyin" id="resPinyin"></p>
+        <p class="meaning" id="resMeaning"></p>
+        <button class="next-btn" onclick="nextLevel()">太棒了！下一个 ➜</button>
+    </div>
+</div>
+
+<script>
+    // --- 游戏数据 ---
+    const levels = [
+        { target: "阳", parts: ["阝", "日"], distractor: "目", emoji: "☀️", pinyin: "yáng", meaning: "太阳 (Sun)" },
+        { target: "休", parts: ["亻", "木"], distractor: "土", emoji: "🛌", pinyin: "xiū", meaning: "休息 (Rest)" },
+        { target: "好", parts: ["女", "子"], distractor: "天", emoji: "👍", pinyin: "hǎo", meaning: "很好 (Good)" },
+        { target: "林", parts: ["木", "木"], distractor: "火", emoji: "🌲🌲", pinyin: "lín", meaning: "森林 (Forest)" },
+        { target: "从", parts: ["人", "人"], distractor: "口", emoji: "🚶", pinyin: "cóng", meaning: "跟从 (Follow)" },
+        { target: "针", parts: ["钅", "十"], distractor: "水", emoji: "🪡", pinyin: "zhēn", meaning: "针 (Needle)" },
+        { target: "问", parts: ["门", "口"], distractor: "天", emoji: "❓", pinyin: "wèn", meaning: "问号 (Question mark)" },
+        { target: "笔", parts: ["⺮", "毛"], distractor: "小", emoji: "✏️", pinyin: "bǐ", meaning: "铅笔 (Pencil)" }
+    ];
+
+    let currentLevelIndex = 0;
+    let currentStep = 0;
+
+    function initGame() {
+        loadLevel(currentLevelIndex);
+    }
+
+    function loadLevel(index) {
+        const level = levels[index];
+        const optionsArea = document.getElementById('optionsArea');
+        const modal = document.getElementById('resultModal');
+        
+        // 重置界面
+        modal.style.display = 'none';
+        document.getElementById('confetti').width = 0; // 清除烟花
+        
+        const slot1 = document.getElementById('slot1');
+        const slot2 = document.getElementById('slot2');
+        
+        slot1.innerText = ''; slot1.className = 'char-slot empty active';
+        slot2.innerText = ''; slot2.className = 'char-slot empty';
+        
+        currentStep = 0;
+
+        // 生成选项
+        let options = [...level.parts, level.distractor];
+        options.sort(() => Math.random() - 0.5); // 打乱
+
+        optionsArea.innerHTML = '';
+        options.forEach(part => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = part;
+            btn.onclick = () => handleInput(part);
+            optionsArea.appendChild(btn);
+        });
+    }
+
+    function handleInput(part) {
+        const level = levels[currentLevelIndex];
+        const targetPart = level.parts[currentStep];
+        const currentSlot = currentStep === 0 ? document.getElementById('slot1') : document.getElementById('slot2');
+
+        if (part === targetPart) {
+            // 正确
+            currentSlot.innerText = part;
+            currentSlot.classList.remove('empty', 'active');
+            currentSlot.classList.add('filled');
+            
+            currentStep++;
+            if (currentStep < 2) {
+                // 激活下一个格子
+                const nextSlot = document.getElementById('slot2');
+                nextSlot.classList.add('active');
+            } else {
+                // 完成
+                setTimeout(() => showSuccess(level), 400);
+            }
+        } else {
+            // 错误
+            currentSlot.innerText = part;
+            currentSlot.classList.add('wrong');
+            setTimeout(() => {
+                currentSlot.innerText = '';
+                currentSlot.classList.remove('wrong');
+            }, 500);
+        }
+    }
+
+    function showSuccess(level) {
+        const modal = document.getElementById('resultModal');
+        document.getElementById('resEmoji').innerText = level.emoji;
+        document.getElementById('resHanzi').innerText = level.target;
+        document.getElementById('resPinyin').innerText = level.pinyin;
+        document.getElementById('resMeaning').innerText = level.meaning;
+        
+        modal.style.display = 'flex';
+        
+        // 播放发音
+        speak(level.target);
+        // 放烟花
+        startConfetti();
+    }
+
+    function speak(text) {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'zh-CN';
+        utterance.rate = 0.8;
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function nextLevel() {
+        currentLevelIndex++;
+        if (currentLevelIndex >= levels.length) {
+            currentLevelIndex = 0;
+            alert("🎉 恭喜！你已经学完了所有汉字！我们要重新开始啦！");
+        }
+        loadLevel(currentLevelIndex);
+    }
+
+    // --- 简单的烟花特效逻辑 ---
+    function startConfetti() {
+        const canvas = document.getElementById('confetti');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        
+        const particles = [];
+        const colors = ['#FF8A80', '#82B1FF', '#B9F6CA', '#FFD180'];
+
+        for (let i = 0; i < 100; i++) {
+            particles.push({
+                x: canvas.width / 2,
+                y: canvas.height / 2,
+                vx: (Math.random() - 0.5) * 10,
+                vy: (Math.random() - 0.5) * 10 - 5,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                size: Math.random() * 10 + 5
+            });
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach((p, i) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.2; // 重力
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                if (p.y > canvas.height) particles.splice(i, 1);
+            });
+            if (particles.length > 0) requestAnimationFrame(animate);
+        }
+        animate();
+    }
+
+    initGame();
+</script>
+
+</body>
+</html>
